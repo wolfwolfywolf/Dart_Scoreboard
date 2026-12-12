@@ -145,14 +145,15 @@ Keep each version's text here so the history lives with the code.
 
 ```
 New: tap the other player's or team's side of the scoreboard to end the
-current turn, just like the check button. Darts already entered still
-count. Works in 301/501/701, Cricket and Shanghai.
+current turn, like the check button. Darts already entered still
+count. Works in every game.
 Cricket with two players or teams now shows the numbers down the middle,
-with one side's marks and score on each side, and chalk lines now
+with one side's marks and score on each side, and chalk lines
 separate the rows.
 New: the rules of each game behind the i button. Who's up is shown
 bigger, and Cricket boxes the side that's up.
 Exit button on the home screen.
+Screen stays on during games.
 ```
 
 ### 1.0.0 (version code 2), 2026-10-15
