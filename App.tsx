@@ -3,6 +3,7 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
+import { useKeepAwake } from 'expo-keep-awake';
 import { FrederickatheGreat_400Regular } from '@expo-google-fonts/fredericka-the-great';
 import { WalterTurncoat_400Regular } from '@expo-google-fonts/walter-turncoat';
 import type { CricketEvent, CricketGame, Game, GameSetup, ShanghaiEvent, X01Event } from './src/types';
@@ -24,6 +25,12 @@ import { ShanghaiGameScreen } from './src/screens/ShanghaiGameScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { HistoryDetailScreen } from './src/screens/HistoryDetailScreen';
 import { colors } from './src/theme';
+
+/** Keeps the screen from dimming or locking while mounted; normal sleep returns on unmount. */
+function KeepScreenOn() {
+  useKeepAwake('game', { suppressDeactivateWarnings: true });
+  return null;
+}
 
 type Route =
   | { name: 'home' }
@@ -224,6 +231,8 @@ export default function App() {
     <SafeAreaProvider>
       <View style={styles.root}>
         {screen}
+        {/* Nobody touches the phone between turns, so stop it sleeping mid-game. */}
+        {route.name === 'game' && game ? <KeepScreenOn /> : null}
         <StatusBar style="light" />
       </View>
     </SafeAreaProvider>

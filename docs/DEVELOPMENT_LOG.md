@@ -157,6 +157,7 @@ refer to this repository's `main` branch.
 | (rules PR, 2nd commit) | Bigger "X to throw" on every game, above the keypad on tablet landscape; border around the active Cricket column (part of 1.1.0). |
 | (exit-app PR) | Home screen "Exit app" button (Android only), with a confirmation that notes a game in progress stays saved (part of 1.1.0). |
 | (iOS support PR) | iOS target: export-compliance flag, `expo-system-ui` for the dark root view, keyboard-safe setup screen, GitHub Actions (checks + macOS simulator build), `docs/APP_STORE.md`. |
+| (keep-awake PR) | Screen stays on while a game is open (`expo-keep-awake`, `KeepScreenOn` in `App.tsx`); normal sleep returns on leaving the game (part of 1.1.0). |
 
 ## 5. Bugs, causes, and lessons
 
@@ -378,6 +379,13 @@ upload) is in `docs/PLAY_STORE.md` → Updates. Icons regenerate with
   iPad supported). Simulator build compiles in CI. Next: Apple Developer
   Program enrolment (individual vs organization decides the seller name),
   then the steps in `docs/APP_STORE.md`.
+- 2026-12-12: The screen no longer dims or locks during a game (asked
+  for by WOLFY, whose tablet timed out between turns); also in 1.1.0.
+  `App.tsx` mounts `KeepScreenOn` (`useKeepAwake`) only on the game route,
+  so home, setup and history sleep normally. Android uses the window's
+  `FLAG_KEEP_SCREEN_ON`, which needs no permission. Expo already keeps the
+  screen awake in development, so this can't be seen in Expo Go via
+  `--tunnel`; it shows in an EAS build. Release notes were trimmed to fit.
 
 ## 9. Ideas not yet built
 
