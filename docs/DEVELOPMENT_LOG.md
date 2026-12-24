@@ -380,6 +380,9 @@ upload) is in `docs/PLAY_STORE.md` → Updates. Icons regenerate with
   Same day, WOLFY sent the Standard Edition listing
   (thegamecrafter.com/games/wolfy-s-derby-standard-edition), so both
   editions now have buy buttons; this overrides the brief's "coming soon".
+- 2026-12-24: Wolfy's Derby prices now Premium $57.99 (new buy link
+  /games/wolfy-s-derby-premium-edition) and Standard $22.99; horses are
+  drawn from a cloth draw bag in both editions; both rules sheets replaced.
 - 2026-10-15: iOS target added (bundle ID `com.wolfyspub.dartscoreboard`,
   iPad supported). Simulator build compiles in CI. Next: Apple Developer
   Program enrolment (individual vs organization decides the seller name),

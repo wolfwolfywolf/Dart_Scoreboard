@@ -5,18 +5,21 @@ Upload this file to that project's knowledge, **replacing every earlier version*
 chat there has the current facts. Images referenced here are in the `web/` folder delivered
 alongside it.
 
-*Updated November 22, 2026. Premium Edition is on sale. Standard Edition is priced and in
-production, coming soon.*
+*Updated December 24, 2026. **Both editions are now on sale.** Horses are now drawn from a cloth
+draw bag, which comes with both editions.*
 
 ---
 
 ## What changed since the last brief
 
-- Premium Edition is **live on The Game Crafter at $56.99** (previously "not for sale yet").
-- A **Standard Edition** now exists: same game, stock pieces, no box, **$20.99**, not yet on sale.
-- New images for the Standard Edition; `rules-sheet.jpg` and `board.jpg` replaced;
-  `box-back.jpg` **removed** (delete it from the site if it's in use). See the image table.
-- All "Not in stores yet" / "no price or buy link yet" wording must come off the site.
+- **Standard Edition is on sale at $22.99.** Give it a real buy button. Remove "coming soon"
+  and the "tell me when it's ready" signup.
+- **Premium Edition is now $57.99** (was $56.99), and its **buy link changed**. Update every
+  button that points to the old one.
+- **New way to pick horses:** players draw a pawn from a cloth draw bag instead of rolling a
+  die. Update the "how to play" section and both component lists.
+- `rules-sheet.jpg` and `rules-sheet-standard.jpg` are **new versions**. Replace both.
+- If they're still on the site, remove `box-back.jpg` and any "Not in stores yet" wording.
 
 ---
 
@@ -31,11 +34,10 @@ production, coming soon.*
 | **Ages** | 5+ |
 | **Play time** | Under 30 minutes |
 | **Format** | Physical board game (not a digital app) |
-| **Editions** | Premium (on sale) · Standard (coming soon) |
+| **Editions** | Premium · Standard (both on sale) |
 
 Always write **Wolfy's Derby**, with the apostrophe. Not "Wolfy's Horse Race" (an old working
-title), and not "WOLFYS DERBY", which is how The Game Crafter's listing title currently
-displays it. Edition names: **Wolfy's Derby Premium Edition** and
+title), and not "WOLFYS DERBY". Edition names: **Wolfy's Derby Premium Edition** and
 **Wolfy's Derby Standard Edition**.
 
 Suggested page title: `Wolfy's Derby — A Horse Racing Dice Game`
@@ -45,20 +47,16 @@ Suggested page title: `Wolfy's Derby — A Horse Racing Dice Game`
 ## Status — read before writing any page
 
 ### Premium Edition — on sale now
-- Price: **$56.99**
-- Buy link: https://www.thegamecrafter.com/games/wolfys-derby-premium-edition
+- Price: **$57.99**
+- Buy link: https://www.thegamecrafter.com/games/wolfy-s-derby-premium-edition
+- **This link replaces the old one** (`/games/wolfys-derby-premium-edition`). Update every buy button.
 - Printed and in hand.
 
-### Standard Edition — coming soon
-- Price: **$20.99** (set, but the listing isn't public yet)
-- Buy link: **none yet.** Do not link to The Game Crafter for this edition.
-- First printed copies ship from The Game Crafter around December 15, 2026. The edition goes
-  on sale after they arrive and pass inspection. **Do not promise a launch date.**
-- It's fine to show "$20.99" labelled as the planned price, with a "Tell me when it's ready"
-  email signup instead of a buy button.
+### Standard Edition — on sale now
+- Price: **$22.99**
+- Buy link: https://www.thegamecrafter.com/games/wolfy-s-derby-standard-edition
 
-So the game page needs **two** calls to action: a real buy button for Premium, and a
-notify-me signup for Standard.
+The game page needs **two buy buttons**, one per edition, each showing its own price.
 
 ### Not for the site (yet)
 Board-only listings exist on The Game Crafter for each edition, all unpublished. Leave them
@@ -72,12 +70,13 @@ Same board layout, same rules, same game. The difference is the pieces and the p
 
 | | **Premium** | **Standard** |
 |---|---|---|
-| Price | $56.99 | $20.99 (coming soon) |
+| Price | $57.99 | $22.99 |
 | Board | Bi-fold, 18 × 9 in, numbered start tiles | Bi-fold, 18 × 9 in, color start tiles |
 | Dice | 3 custom-printed dice, each face a horse's color and number | 3 wooden stock dice, a different color on every face |
 | Pawns | 6 custom jockey pawns in racing silks | 6 Halma pawns, one per lane color |
 | Rules | Fold-out rules folio | One-page rules sheet |
-| Box | Retail box | No box (store it in a zip-top bag) |
+| Draw bag | Cloth draw bag | Cloth draw bag |
+| Box | Retail box | No box (the pieces travel in the draw bag) |
 | Lane colors | red, blue, gold, orange, purple, green | black, blue, yellow, orange, purple, green |
 
 Suggested framing: **Standard is the easy way to get the game on the table; Premium is the one
@@ -116,7 +115,7 @@ Chips are not included in either edition. Play with coins, buttons or candy.
 > your horse run and having no control over it whatsoever.
 >
 > Six horses, one per lane, each a different color. You don't choose your horse — you
-> roll for it, which means you're just as likely to end up on the one that comes last.
+> pull it blind from a bag, which means you're just as likely to end up on the one that comes last.
 > Everyone antes a chip into the middle, and from there the dice run the race.
 >
 > The three dice are the trick. Instead of pips they carry the six horse colors, so a
@@ -129,19 +128,20 @@ Chips are not included in either edition. Play with coins, buttons or candy.
 
 **Edition cards (one line each)**
 
-> **Premium Edition — $56.99.** Custom dice, jockeys in racing silks, a fold-out rules folio
-> and a retail box.
+> **Premium Edition — $57.99.** Custom dice, jockeys in racing silks, a cloth draw bag, a
+> fold-out rules folio and a retail box.
 >
-> **Standard Edition — $20.99, coming soon.** The same game with wooden color dice and classic
-> pawns. No box, nothing extra.
+> **Standard Edition — $22.99.** The same game with wooden color dice, classic pawns and a
+> cloth draw bag. No box.
 
 ---
 
 ## How it plays (for a "how to play" section)
 
-1. Stand each horse on its matching colored tile at the starting line.
-2. Take turns rolling one die — the color you roll is your horse. If it's taken, roll
-   again. Everyone antes one chip into the pot.
+1. Put all six pawns in the draw bag. Take turns drawing one without looking — the
+   color you draw is your horse.
+2. Stand every horse on its matching colored tile at the starting line. Everyone antes
+   one chip into the pot.
 3. On your turn roll all three dice. Each die moves the horse of that color one space.
 4. First horse across the FINISH line wins, and whoever drew it takes the pot.
 5. If two horses cross on the same roll, they split it.
