@@ -13,10 +13,14 @@ import {
   loadCurrentGame,
   loadHistory,
   loadRecentPlayers,
+  loadSettings,
   saveCurrentGame,
   saveHistory,
   saveRecentPlayers,
+  saveSettings,
 } from './src/storage';
+import { DEFAULT_SETTINGS, SettingsProvider, type Settings } from './src/settings';
+import { SettingsScreen } from './src/screens/SettingsScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { SetupScreen } from './src/screens/SetupScreen';
 import { X01GameScreen } from './src/screens/X01GameScreen';
@@ -37,7 +41,8 @@ type Route =
   | { name: 'setup'; initial?: GameSetup }
   | { name: 'game' }
   | { name: 'history' }
-  | { name: 'historyDetail'; game: Game };
+  | { name: 'historyDetail'; game: Game }
+  | { name: 'settings' };
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -45,13 +50,15 @@ export default function App() {
   const [game, setGame] = useState<Game | null>(null);
   const [history, setHistory] = useState<Game[]>([]);
   const [recentPlayers, setRecentPlayers] = useState<string[]>([]);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [fontsLoaded, fontError] = useFonts({ FrederickatheGreat_400Regular, WalterTurncoat_400Regular });
 
   useEffect(() => {
-    Promise.all([loadCurrentGame(), loadHistory(), loadRecentPlayers()]).then(([g, h, r]) => {
+    Promise.all([loadCurrentGame(), loadHistory(), loadRecentPlayers(), loadSettings()]).then(([g, h, r, s]) => {
       setGame(g);
       setHistory(h);
       setRecentPlayers(r);
+      setSettings(s);
       setReady(true);
     });
   }, []);
@@ -90,7 +97,14 @@ export default function App() {
     [history, updateHistory],
   );
 
-  const startGame = (setup: GameSetup) => {
+  const changeSettings = (next: Settings) => {
+    setSettings(next);
+    saveSettings(next);
+  };
+
+  const startGame = (picked: GameSetup) => {
+    // How a turn ends is fixed for the whole game, so its history always replays the same way.
+    const setup: GameSetup = { ...picked, autoEndTurn: settings.autoEndTurn };
     const base = { id: newId(), startedAt: Date.now(), events: [] };
     const g: Game =
       setup.kind === 'x01'
@@ -153,8 +167,12 @@ export default function App() {
           onResume={() => setRoute({ name: 'game' })}
           onNewGame={() => setRoute({ name: 'setup', initial: game?.setup ?? history[0]?.setup })}
           onHistory={() => setRoute({ name: 'history' })}
+          onSettings={() => setRoute({ name: 'settings' })}
         />
       );
+      break;
+    case 'settings':
+      screen = <SettingsScreen settings={settings} onChange={changeSettings} onBack={() => setRoute({ name: 'home' })} />;
       break;
     case 'setup':
       screen = (
@@ -172,7 +190,7 @@ export default function App() {
       break;
     case 'game':
       if (!game) {
-        screen = <HomeScreen current={null} onResume={() => undefined} onNewGame={() => setRoute({ name: 'setup' })} onHistory={() => setRoute({ name: 'history' })} />;
+        screen = <HomeScreen current={null} onResume={() => undefined} onNewGame={() => setRoute({ name: 'setup' })} onHistory={() => setRoute({ name: 'history' })} onSettings={() => setRoute({ name: 'settings' })} />;
       } else if (isShanghai(game)) {
         screen = (
           <ShanghaiGameScreen
@@ -229,12 +247,14 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <View style={styles.root}>
-        {screen}
-        {/* Nobody touches the phone between turns, so stop it sleeping mid-game. */}
-        {route.name === 'game' && game ? <KeepScreenOn /> : null}
-        <StatusBar style="light" />
-      </View>
+      <SettingsProvider value={settings}>
+        <View style={styles.root}>
+          {screen}
+          {/* Nobody touches the phone between turns, so stop it sleeping mid-game (unless turned off in Settings). */}
+          {route.name === 'game' && game && settings.keepAwake ? <KeepScreenOn /> : null}
+          <StatusBar style="light" />
+        </View>
+      </SettingsProvider>
     </SafeAreaProvider>
   );
 }

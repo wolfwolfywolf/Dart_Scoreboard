@@ -12,6 +12,8 @@ import { Button, Screen } from '../components/ui';
 import { keyHeightFor, useLayout } from '../layout';
 import { chalk, colors, fonts, radius, spacing } from '../theme';
 import { Chalkboard } from '../components/Chalkboard';
+import { useSettings, useTap } from '../settings';
+import { useTurnJustEnded } from '../turnGuard';
 
 const BOARD_PADDING = 6;
 const MARK_GLYPH = ['', '/', 'X', 'Ⓧ'];
@@ -46,11 +48,21 @@ export function CricketGameScreen({
 
   const onDart = (v: number, m: Multiplier) => onEvent({ t: 'dart', v, m });
 
-  // Tapping anywhere in the column of whoever throws next ends this turn, the same as the ✓ key.
+  // ✓ ends the turn: darts entered stand, the rest are misses. An empty ✓ right after a
+  // turn ended is a habit tap, not the next player missing all three, so it is ignored.
+  const settings = useSettings();
+  const tap = useTap();
+  const turnJustEnded = useTurnJustEnded(state.turns.length);
+  const endTurn = () => {
+    if (state.turnDarts.length === 0 && turnJustEnded()) return;
+    onEvent({ t: 'endTurn' });
+  };
+
+  // Tapping the column of whoever throws next ends this turn, the same as the ✓ key.
   const n = setup.players.length;
   const next = (p + 1) % n;
-  const canPass = !state.finished && n > 1;
-  const passTurn = () => onEvent({ t: 'endTurn' });
+  const canPass = !state.finished && n > 1 && settings.tapToPass;
+  const passTurn = tap(endTurn);
   const passProps = (i: number, name: string) => {
     const passTo = canPass && i === next;
     return {
@@ -175,7 +187,8 @@ export function CricketGameScreen({
         onUndo={onUndo}
         canUndo={game.events.length > 0}
         keyHeight={keyHeight}
-        onEndTurn={() => onEvent({ t: 'endTurn' })}
+        onEndTurn={endTurn}
+        locked={state.turnOver}
       />
     </View>
   );

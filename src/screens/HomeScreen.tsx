@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
 import type { Game } from '../types';
-import { Button, Screen } from '../components/ui';
+import { Button, GearButton, Screen } from '../components/ui';
 import { colors, fonts } from '../theme';
 import { RulesScreen } from './RulesScreen';
 
@@ -16,11 +16,13 @@ export function HomeScreen({
   onResume,
   onNewGame,
   onHistory,
+  onSettings,
 }: {
   current: Game | null;
   onResume: () => void;
   onNewGame: () => void;
   onHistory: () => void;
+  onSettings: () => void;
 }) {
   const [showRules, setShowRules] = useState(false);
   // Android only: iOS apps must not quit themselves (App Store rule), and a web page can't close its tab.
@@ -36,7 +38,7 @@ export function HomeScreen({
     );
   if (showRules) return <RulesScreen onClose={() => setShowRules(false)} />;
   return (
-    <Screen title="" onInfo={() => setShowRules(true)}>
+    <Screen title="" onInfo={() => setShowRules(true)} right={<GearButton onPress={onSettings} />}>
       <View style={styles.hero}>
         <Text style={styles.logo}>🎯</Text>
         <Text style={styles.title}>Dart Scoreboard</Text>

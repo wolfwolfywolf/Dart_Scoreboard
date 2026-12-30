@@ -38,6 +38,13 @@ export interface X01State {
   currentPlayer: number;
   turnDarts: Dart[];
   turnStartScore: number;
+  /**
+   * The turn is over but waits for ✓ (only when the setup's autoEndTurn is off):
+   * three darts are in, or the last dart was a bust.
+   */
+  turnOver: boolean;
+  /** The held turn is a bust (the score is already back to where the turn started). */
+  bust: boolean;
   leg: number;
   finished: boolean;
   winner: number | null;
@@ -78,6 +85,8 @@ export function replayX01(setup: X01Setup, events: X01Event[]): X01State {
     currentPlayer: 0,
     turnDarts: [],
     turnStartScore: setup.startScore,
+    turnOver: false,
+    bust: false,
     leg: 0,
     finished: false,
     winner: null,
@@ -89,6 +98,7 @@ export function replayX01(setup: X01Setup, events: X01Event[]): X01State {
     thrower: throwerName(setup.players[0], 0),
     turns: [],
   };
+  const autoEnd = setup.autoEndTurn !== false;
   let legDarts: number[] = Array(n).fill(0);
   const memberOf = (p: number) => st.sideTurns[p] % st.memberStats[p].length;
   const syncThrower = () => {
@@ -102,7 +112,24 @@ export function replayX01(setup: X01Setup, events: X01Event[]): X01State {
     st.currentPlayer = leg % n;
     st.turnDarts = [];
     st.turnStartScore = setup.startScore;
+    st.turnOver = false;
+    st.bust = false;
     syncThrower();
+  };
+
+  /** Close the current turn: darts not entered are misses; a held bust scores 0. */
+  const closeTurn = () => {
+    const p = st.currentPlayer;
+    if (st.bust) {
+      recordTurn(p, 0, true, false, st.turnDarts);
+    } else {
+      const missed = 3 - st.turnDarts.length;
+      st.stats[p].dartsThrown += missed;
+      st.memberStats[p][memberOf(p)].dartsThrown += missed;
+      legDarts[p] += missed;
+      recordTurn(p, st.turnStartScore - st.scores[p], false, false, st.turnDarts);
+    }
+    nextTurn();
   };
 
   const recordTurn = (p: number, scored: number, bust: boolean, finished: boolean, darts: Dart[]) => {
@@ -129,6 +156,8 @@ export function replayX01(setup: X01Setup, events: X01Event[]): X01State {
 
   const nextTurn = () => {
     st.turnDarts = [];
+    st.turnOver = false;
+    st.bust = false;
     st.currentPlayer = (st.currentPlayer + 1) % n;
     st.turnStartScore = st.scores[st.currentPlayer];
     syncThrower();
@@ -152,6 +181,12 @@ export function replayX01(setup: X01Setup, events: X01Event[]): X01State {
 
   for (const ev of events) {
     if (st.finished) break;
+    if (ev.t === 'endTurn') {
+      closeTurn();
+      continue;
+    }
+    // Anything entered on a turn that is waiting for ✓ belongs to the next thrower.
+    if (st.turnOver) closeTurn();
     const p = st.currentPlayer;
     const s = st.stats[p];
 
@@ -169,15 +204,24 @@ export function replayX01(setup: X01Setup, events: X01Event[]): X01State {
         (newScore === 0 && setup.doubleOut && ev.m !== 2);
       if (bust) {
         st.scores[p] = st.turnStartScore;
-        recordTurn(p, 0, true, false, st.turnDarts);
-        nextTurn();
+        if (autoEnd) {
+          recordTurn(p, 0, true, false, st.turnDarts);
+          nextTurn();
+        } else {
+          st.turnOver = true;
+          st.bust = true;
+        }
       } else if (newScore === 0) {
         winLeg(p, st.turnDarts);
       } else {
         st.scores[p] = newScore;
         if (st.turnDarts.length === 3) {
-          recordTurn(p, st.turnStartScore - newScore, false, false, st.turnDarts);
-          nextTurn();
+          if (autoEnd) {
+            recordTurn(p, st.turnStartScore - newScore, false, false, st.turnDarts);
+            nextTurn();
+          } else {
+            st.turnOver = true;
+          }
         }
       }
     } else {

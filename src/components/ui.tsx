@@ -111,6 +111,22 @@ export function InfoButton({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** A small round gear that opens Settings, styled like the "i" button. */
+export function GearButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel="Settings"
+      style={({ pressed }) => [styles.info, styles.gear, pressed && { opacity: 0.6 }]}
+    >
+      {/* U+FE0E asks for the plain text gear rather than the colour emoji. */}
+      <Text style={styles.gearText}>{'\u2699\uFE0E'}</Text>
+    </Pressable>
+  );
+}
+
 export function Chip({
   label,
   selected,
@@ -181,6 +197,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  gearText: { color: colors.muted, fontSize: 18, lineHeight: 22 },
+  gear: { marginLeft: 6 },
   infoText: { color: colors.muted, fontSize: 17, fontWeight: '800', fontStyle: 'italic', lineHeight: 20 },
   back: { color: colors.accent, fontSize: 18, fontWeight: '600' },
   title: { flex: 1, textAlign: 'center', color: colors.text, fontSize: 20, fontWeight: '700' },

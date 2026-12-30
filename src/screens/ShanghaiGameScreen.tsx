@@ -12,6 +12,8 @@ import { RulesScreen } from './RulesScreen';
 import { Button, Screen } from '../components/ui';
 import { keyHeightFor, useLayout } from '../layout';
 import { chalk, colors, fonts, radius, spacing } from '../theme';
+import { useSettings, useTap } from '../settings';
+import { useTurnJustEnded } from '../turnGuard';
 
 const NUMBERS = Array.from({ length: 20 }, (_, i) => i + 1);
 
@@ -56,10 +58,20 @@ export function ShanghaiGameScreen({
 
   const onDart = (v: number, m: Multiplier) => onEvent({ t: 'dart', v, m });
 
+  // ✓ ends the turn: darts entered stand, the rest are misses. An empty ✓ right after a
+  // turn ended is a habit tap, not the next player missing all three, so it is ignored.
+  const settings = useSettings();
+  const tap = useTap();
+  const turnJustEnded = useTurnJustEnded(state.turns.length);
+  const endTurn = () => {
+    if (state.turnDarts.length === 0 && turnJustEnded()) return;
+    onEvent({ t: 'endTurn' });
+  };
+
   // Tapping the card of whoever throws next ends this turn, the same as the ✓ key.
   const next = (p + 1) % n;
-  const canPass = !state.finished && n > 1;
-  const passTurn = () => onEvent({ t: 'endTurn' });
+  const canPass = !state.finished && n > 1 && settings.tapToPass;
+  const passTurn = tap(endTurn);
 
   const confirmEnd = () =>
     Alert.alert('End game?', 'This game will be discarded and not saved to history.', [
@@ -150,7 +162,8 @@ export function ShanghaiGameScreen({
         onUndo={onUndo}
         canUndo={game.events.length > 0}
         keyHeight={keyHeight}
-        onEndTurn={() => onEvent({ t: 'endTurn' })}
+        onEndTurn={endTurn}
+        locked={state.turnOver}
         highlight={state.finished ? undefined : target}
       />
     </View>

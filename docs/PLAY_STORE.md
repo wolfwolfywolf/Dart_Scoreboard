@@ -141,7 +141,20 @@ bundle was uploaded that EAS didn't build), read the current value with
 Play Console's "Release notes" box (per language, 500 characters max).
 Keep each version's text here so the history lives with the code.
 
-### 1.1.0 (not built yet)
+### 1.2.0 (not built yet)
+
+```
+New Settings screen (gear on the home screen).
+The turn no longer passes by itself after the third dart: tap the check
+button every time, so nobody gets skipped and you can fix a wrong dart
+first. x01 per-dart entry gets a check button too. Prefer the old way?
+Switch it back in Settings.
+A check tapped just after a turn ends is ignored.
+Also in Settings: x01 keypad to start on, checkout suggestions, tap the
+scoreboard to end the turn, keep screen on, vibrate on key taps.
+```
+
+### 1.1.0 (version code 3)
 
 ```
 New: tap the other player's or team's side of the scoreboard to end the

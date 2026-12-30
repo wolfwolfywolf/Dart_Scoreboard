@@ -15,6 +15,8 @@ import { CheckoutChartScreen } from './CheckoutChartScreen';
 import { keyHeightFor, useLayout } from '../layout';
 import { chalk, colors, fonts, radius, spacing } from '../theme';
 import { ActiveOutline, Chalkboard } from '../components/Chalkboard';
+import { useSettings, useTap } from '../settings';
+import { useTurnJustEnded } from '../turnGuard';
 
 const NUMBERS = Array.from({ length: 20 }, (_, i) => i + 1);
 
@@ -37,7 +39,10 @@ export function X01GameScreen({
 }) {
   const { setup } = game;
   const state = useMemo(() => replayX01(setup, game.events), [setup, game.events]);
-  const [mode, setMode] = useState<'dart' | 'total'>('dart');
+  const settings = useSettings();
+  const tap = useTap();
+  const turnJustEnded = useTurnJustEnded(state.turns.length);
+  const [mode, setMode] = useState<'dart' | 'total'>(settings.x01Entry);
   const [showRules, setShowRules] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [totalEntry, setTotalEntry] = useState('');
@@ -89,6 +94,15 @@ export function X01GameScreen({
 
   const onTotal = (total: number): boolean => {
     setError(null);
+    if (state.turnOver) {
+      // Darts entered per dart already finished this turn; Enter (or Bust 0) just ends it.
+      if (total === 0) {
+        onEvent({ t: 'endTurn' });
+        return true;
+      }
+      setError('This turn is over. Press Enter to end it, or Undo.');
+      return false;
+    }
     if (total > remaining) {
       setError(`Only ${remaining} left — that's a bust. Use Bust (0).`);
       return false;
@@ -110,18 +124,28 @@ export function X01GameScreen({
     return true;
   };
 
+  // ✓ ends the turn: darts entered stand, the rest are misses (a held bust scores 0).
+  // An empty ✓ right after a turn ended is a habit tap, not the next player missing
+  // all three, so it is ignored (see turnGuard.ts).
+  const endTurn = () => {
+    if (state.turnDarts.length === 0 && turnJustEnded()) return;
+    setError(null);
+    onEvent({ t: 'endTurn' });
+  };
+  const onEmptyEnter = () => {
+    if (state.turnOver || !turnJustEnded()) onTotal(0);
+  };
+
   // Tapping the card of whoever throws next ends this turn and commits what is pending:
-  // a typed total is entered as if Enter were pressed; otherwise the darts left score 0
-  // (a total of 0), and any darts already entered still count.
+  // a typed total is entered as if Enter were pressed; otherwise it works like ✓.
   const next = (p + 1) % n;
-  const canPass = !state.finished && n > 1;
+  const canPass = !state.finished && n > 1 && settings.tapToPass;
   const passTurn = () => {
     if (mode === 'total' && totalEntry !== '') {
       if (onTotal(Number(totalEntry))) setTotalEntry('');
       return;
     }
-    setError(null);
-    onEvent({ t: 'total', total: 0 });
+    endTurn();
   };
 
   const confirmEnd = () =>
@@ -156,7 +180,7 @@ export function X01GameScreen({
           return (
             <Pressable
               key={pl.id}
-              onPress={passTurn}
+              onPress={tap(passTurn)}
               disabled={!passTo}
               accessibilityRole={passTo ? 'button' : undefined}
               accessibilityLabel={passTo ? `End turn, ${pl.name} to throw` : undefined}
@@ -201,7 +225,7 @@ export function X01GameScreen({
               </View>
             );
           })}
-          <Text style={styles.turnSum}>{state.turnStartScore - remaining}</Text>
+          <Text style={[styles.turnSum, state.bust && styles.turnBust]}>{state.bust ? 'Bust' : state.turnStartScore - remaining}</Text>
         </View>
         {/* Who's up, large; the last turn's result beside it. Side by side, who's up sits above the keypad instead. */}
         <View style={styles.infoRow}>
@@ -242,7 +266,12 @@ export function X01GameScreen({
             />
           ) : null}
         </View>
-        {!state.finished && remaining <= 170 ? (
+        {!state.finished && state.turnOver ? (
+          <Text style={styles.checkoutLine} numberOfLines={1}>
+            {state.bust ? 'Bust! ' : ''}
+            {mode === 'dart' ? 'Tap ✓ to end the turn' : 'Press Enter to end the turn'}
+          </Text>
+        ) : !state.finished && settings.checkoutHints && remaining <= 170 ? (
           <View>
             <Text style={[styles.checkoutLine, !checkout && styles.checkoutNone]} numberOfLines={1}>
               {checkout
@@ -263,7 +292,15 @@ export function X01GameScreen({
       <View style={styles.keypad}>
         {twoPane && !state.finished ? <ThrowerLabel name={state.thrower} large /> : null}
         {mode === 'dart' ? (
-          <DartKeypad numbers={NUMBERS} onDart={onDart} onUndo={onUndo} canUndo={canUndo} keyHeight={keyHeight} />
+          <DartKeypad
+            numbers={NUMBERS}
+            onDart={onDart}
+            onUndo={onUndo}
+            canUndo={canUndo}
+            keyHeight={keyHeight}
+            onEndTurn={state.finished ? undefined : endTurn}
+            locked={state.turnOver}
+          />
         ) : (
           <TotalKeypad
             entry={totalEntry}
@@ -273,6 +310,7 @@ export function X01GameScreen({
             canUndo={canUndo}
             error={error}
             keyHeight={keyHeight}
+            onEmptyEnter={onEmptyEnter}
           />
         )}
       </View>
@@ -381,6 +419,7 @@ const styles = StyleSheet.create({
   dartSlotFilled: { backgroundColor: colors.card, borderColor: colors.accent },
   dartText: { color: colors.text, fontSize: 18, fontWeight: '700' },
   turnSum: { color: colors.muted, fontSize: 22, fontWeight: '800', marginLeft: 'auto', fontVariant: ['tabular-nums'] },
+  turnBust: { color: colors.danger },
   infoRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10, minHeight: 20 },
   thrower: { maxWidth: '65%' },
   info: { color: colors.accent, fontSize: 16, fontWeight: '600' },
