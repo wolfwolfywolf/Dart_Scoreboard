@@ -24,6 +24,8 @@ export interface CricketState {
   points: number[];
   currentPlayer: number;
   turnDarts: Dart[];
+  /** Three darts are in and the turn waits for ✓ (only when the setup's autoEndTurn is off). */
+  turnOver: boolean;
   finished: boolean;
   winner: number | null;
   stats: CricketPlayerStats[];
@@ -46,6 +48,7 @@ export function replayCricket(setup: CricketSetup, events: CricketEvent[]): Cric
     points: Array(n).fill(0),
     currentPlayer: 0,
     turnDarts: [],
+    turnOver: false,
     finished: false,
     winner: null,
     stats: Array.from({ length: n }, () => ({ dartsThrown: 0, marks: 0 })),
@@ -56,6 +59,7 @@ export function replayCricket(setup: CricketSetup, events: CricketEvent[]): Cric
     thrower: throwerName(setup.players[0], 0),
     turns: [],
   };
+  const autoEnd = setup.autoEndTurn !== false;
   let turnPoints = 0;
   let turnMarks = 0;
   const memberOf = (p: number) => st.sideTurns[p] % st.memberStats[p].length;
@@ -79,6 +83,7 @@ export function replayCricket(setup: CricketSetup, events: CricketEvent[]): Cric
   const endTurn = () => {
     pushTurn(st.currentPlayer);
     st.turnDarts = [];
+    st.turnOver = false;
     turnPoints = 0;
     turnMarks = 0;
     st.currentPlayer = (st.currentPlayer + 1) % n;
@@ -87,7 +92,7 @@ export function replayCricket(setup: CricketSetup, events: CricketEvent[]): Cric
 
   for (const ev of events) {
     if (st.finished) break;
-    const p = st.currentPlayer;
+    let p = st.currentPlayer;
 
     if (ev.t === 'endTurn') {
       // The thrower is done: whatever wasn't entered was a miss.
@@ -100,6 +105,11 @@ export function replayCricket(setup: CricketSetup, events: CricketEvent[]): Cric
       continue;
     }
 
+    // A dart entered while a full turn waits for ✓ belongs to the next thrower.
+    if (st.turnOver) {
+      endTurn();
+      p = st.currentPlayer;
+    }
     const dart: Dart = { v: ev.v, m: ev.m };
     st.turnDarts.push(dart);
     st.stats[p].dartsThrown++;
@@ -149,7 +159,10 @@ export function replayCricket(setup: CricketSetup, events: CricketEvent[]): Cric
       pushTurn(p);
       break;
     }
-    if (st.turnDarts.length === 3) endTurn();
+    if (st.turnDarts.length === 3) {
+      if (autoEnd) endTurn();
+      else st.turnOver = true;
+    }
   }
   return st;
 }

@@ -17,6 +17,7 @@ export function TotalKeypad({
   canUndo,
   error,
   keyHeight,
+  onEmptyEnter,
 }: {
   entry: string;
   onEntryChange: (entry: string) => void;
@@ -25,6 +26,8 @@ export function TotalKeypad({
   canUndo: boolean;
   error: string | null;
   keyHeight?: number;
+  /** Enter with nothing typed. Without it, that enters 0. */
+  onEmptyEnter?: () => void;
 }) {
   const submit = (value: number) => {
     if (onTotal(value)) setEntry('');
@@ -60,7 +63,7 @@ export function TotalKeypad({
       <View style={styles.row}>
         <Key label="⌫" onPress={() => setEntry(entry.slice(0, -1))} big dim height={keyHeight} />
         <Key label="0" onPress={() => type('0')} big height={keyHeight} />
-        <Key label="Enter" onPress={() => submit(entry === '' ? 0 : Number(entry))} big color={colors.accent} height={keyHeight} />
+        <Key label="Enter" onPress={() => (entry === '' ? (onEmptyEnter ? onEmptyEnter() : submit(0)) : submit(Number(entry)))} big color={colors.accent} height={keyHeight} />
       </View>
       <View style={styles.row}>
         <Key label="Bust (0)" onPress={() => submit(0)} dim height={keyHeight} />

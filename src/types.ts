@@ -23,6 +23,12 @@ export interface X01Setup {
   doubleOut: boolean;
   legsToWin: number;
   players: Player[];
+  /**
+   * End the turn by itself after the third dart (and on an x01 bust). Off: the
+   * turn waits for ✓ (an endTurn event). Fixed when the game starts, from
+   * Settings. Missing on games saved before this option existed; treated as true.
+   */
+  autoEndTurn?: boolean;
 }
 
 export type CricketScoring =
@@ -38,6 +44,8 @@ export interface CricketSetup {
   players: Player[];
   /** Missing on games saved before this option existed; treated as 'points'. */
   scoring?: CricketScoring;
+  /** See X01Setup.autoEndTurn. */
+  autoEndTurn?: boolean;
 }
 
 export interface ShanghaiSetup {
@@ -45,6 +53,8 @@ export interface ShanghaiSetup {
   /** Numbers in play, ascending; 25 is bull. One round per number. */
   numbers: number[];
   players: Player[];
+  /** See X01Setup.autoEndTurn. */
+  autoEndTurn?: boolean;
 }
 
 export type GameSetup = X01Setup | CricketSetup | ShanghaiSetup;
@@ -52,7 +62,9 @@ export type GameSetup = X01Setup | CricketSetup | ShanghaiSetup;
 export type X01Event =
   | { t: 'dart'; v: number; m: Multiplier }
   /** A whole turn entered as a total. `darts` is how many darts were used (matters on a checkout). */
-  | { t: 'total'; total: number; darts?: number };
+  | { t: 'total'; total: number; darts?: number }
+  /** End the turn: darts not entered count as misses; a held bust is recorded. */
+  | { t: 'endTurn' };
 
 export type CricketEvent =
   | { t: 'dart'; v: number; m: Multiplier }

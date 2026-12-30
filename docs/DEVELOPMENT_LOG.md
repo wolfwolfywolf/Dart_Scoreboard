@@ -15,6 +15,7 @@ refer to this repository's `main` branch.
    - 3.3 [Shanghai](#33-shanghai)
    - 3.4 [Doubles (teams of two)](#34-doubles-teams-of-two)
    - 3.5 [Checkout suggestions](#35-checkout-suggestions)
+   - 3.6 [Ending a turn (1.2.0)](#36-ending-a-turn-120)
 4. [Feature timeline (by commit)](#4-feature-timeline-by-commit)
 5. [Bugs, causes, and lessons](#5-bugs-causes-and-lessons)
 6. [UI conventions decided along the way](#6-ui-conventions-decided-along-the-way)
@@ -85,8 +86,8 @@ refer to this repository's `main` branch.
   - **No points**: extra hits do nothing; first to close everything wins.
   - **Cut-throat**: hits on your closed number give its value to every
     opponent still open on it. Win: all closed with the *lowest* score.
-- ✓ key ends a turn early; missing darts count as misses so marks per
-  round is honest.
+- ✓ key ends a turn; missing darts count as misses so marks per
+  round is honest. See §3.6 for when a turn ends by itself.
 
 ### 3.3 Shanghai
 
@@ -116,6 +117,27 @@ refer to this repository's `main` branch.
   for the new score. A miss re-plans. Up to two alternatives are listed.
 - The double-out chart screen lists only finishable scores, from the
   score still needed downward, in as many columns as the screen allows.
+
+### 3.6 Ending a turn (1.2.0)
+
+- Each setup carries `autoEndTurn`, copied from Settings when the game
+  starts (also on a rematch), so a game in history always replays the same
+  way. Missing (games from before 1.2.0) means `true`, the old behaviour.
+- `autoEndTurn: false` (the default from 1.2.0): after the third dart, and
+  on an x01 bust, the state has `turnOver: true` and waits for an
+  `endTurn` event (✓ or tapping the next side). x01 also has `bust: true`
+  while a bust is held; the score is already restored. A checkout, a
+  Cricket win and a Shanghai still end things at once. If a dart or total
+  does arrive on a held turn, the replay closes the turn first and gives
+  it to the next thrower. The keypads lock (only ✓ and Undo) meanwhile.
+- x01 gained an `endTurn` event (✓ key in per-dart mode, and tapping the
+  next card): darts not entered count as thrown misses, the same as the
+  older `total: 0` pass, which still replays.
+- Guard (`src/turnGuard.ts`, all games, either setting): an empty
+  end-turn (✓, tapping the next side, or Enter with nothing typed) within
+  2.5 s of any turn ending is ignored. That was the "double skip": people
+  used to tapping ✓ after every turn tapped it after an automatic pass,
+  which ended the next player's turn as three misses.
 
 ## 4. Feature timeline (by commit)
 
@@ -158,6 +180,7 @@ refer to this repository's `main` branch.
 | (gold-outline PR) | Bold gold outline (`chalk.gold`) around the side that's throwing in x01, Shanghai and Cricket, replacing the thin pale-yellow border (part of 1.1.0). |
 | (exit-app PR) | Home screen "Exit app" button (Android only), with a confirmation that notes a game in progress stays saved (part of 1.1.0). |
 | (iOS support PR) | iOS target: export-compliance flag, `expo-system-ui` for the dark root view, keyboard-safe setup screen, GitHub Actions (checks + macOS simulator build), `docs/APP_STORE.md`. |
+| (settings PR) | Version 1.2.0: Settings screen; the turn waits for ✓ after three darts unless set to pass automatically; x01 ✓ key; empty ✓ right after a turn ends is ignored; x01 keypad default, checkout suggestions, tap-to-pass, keep-awake and key vibration options. |
 | (keep-awake PR) | Screen stays on while a game is open (`expo-keep-awake`, `KeepScreenOn` in `App.tsx`); normal sleep returns on leaving the game (part of 1.1.0). |
 
 ## 5. Bugs, causes, and lessons
@@ -242,9 +265,10 @@ refer to this repository's `main` branch.
   break at every row line).
 - Tapping the side of whoever throws next (their x01/Shanghai card, or
   anywhere in their Cricket column) ends the current turn exactly as ✓
-  would: darts entered stand, the rest are misses. x01 has no ✓ key, so
-  there it enters the typed total if Turn total has one, else a `total: 0`
-  event (no new event type, so older history still replays). Tapping the
+  would: darts entered stand, the rest are misses. In x01 it enters the
+  typed total if Turn total has one, else an `endTurn` event (before
+  1.2.0, when x01 had no ✓ key, a `total: 0`). Can be turned off in
+  Settings. Tapping the
   active side, or anyone else in a 3+ player game, does nothing, so a
   stray tap can't skip a player; Undo reverses a pass like any entry.
 - Landscape on a wide screen: scoreboard left, keypad right (fixed width
@@ -256,6 +280,22 @@ refer to this repository's `main` branch.
   `RulesScreen.tsx` must follow §3 and `src/game/*.ts` when a rule changes.
 - Names: long-press to edit or delete; renaming in a game also fixes the
   remembered name.
+- Settings (1.2.0): a round gear beside the "i" on the home screen
+  (`GearButton`) opens `SettingsScreen`. Values live in `src/settings.tsx`
+  (`Settings`, defaults, `withDefaults` for values saved by older versions),
+  stored under `darts:settings`, and reach screens through
+  `SettingsProvider` / `useSettings()`. Each option is a two-way
+  `Segmented` with a line of explanation. Options and defaults: end turn
+  after 3 darts (off: wait for ✓), x01 keypad (Per dart), checkout
+  suggestions (show), tap the next side to end the turn (on), keep screen
+  on (on), vibrate on key taps (on).
+- Vibration: `Key` wraps every press with `useTap()`. On Android it calls
+  `expo-haptics` `performAndroidHapticsAsync(Virtual_Key)`, which uses
+  `View.performHapticFeedback`. That needs no `VIBRATE` permission, which
+  stays in `blockedPermissions` (checked in a prebuild manifest:
+  `tools:node="remove"`). It also follows the phone's own touch-feedback
+  setting. Don't switch to `impactAsync` / `Vibration` on Android without
+  unblocking `VIBRATE`, or they fail.
 
 ## 7. Development workflow
 
@@ -394,6 +434,12 @@ upload) is in `docs/PLAY_STORE.md` → Updates. Icons regenerate with
   `FLAG_KEEP_SCREEN_ON`, which needs no permission. Expo already keeps the
   screen awake in development, so this can't be seen in Expo Go via
   `--tunnel`; it shows in an EAS build. Release notes were trimmed to fit.
+
+- 2026-12-30: Version 1.2.0 prepared: Settings screen, and the turn now
+  waits for ✓ after three darts by default (asked for by WOLFY after
+  testers kept skipping the next player by tapping ✓ after an automatic
+  pass). Release notes in `docs/PLAY_STORE.md`. 1.1.0 (version code 3) is
+  in Closed testing review, so 1.2.0 is a separate build.
 
 ## 9. Ideas not yet built
 

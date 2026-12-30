@@ -333,3 +333,97 @@ test('shanghai: ties are reported', () => {
   assert.equal(st.finished, true);
   assert.deepEqual(st.tied, [0, 1]);
 });
+
+// "End turn after 3 darts" off: the turn waits for ✓ (an endTurn event).
+const end = { t: 'endTurn' } as const;
+
+test('x01 without auto end: three darts wait for ✓', () => {
+  const setup: X01Setup = { ...setup501, autoEndTurn: false };
+  let st = replayX01(setup, [d(20), d(20), d(20)]);
+  assert.equal(st.currentPlayer, 0);
+  assert.equal(st.turnOver, true);
+  assert.equal(st.scores[0], 441);
+  assert.equal(st.turns.length, 0);
+  st = replayX01(setup, [d(20), d(20), d(20), end]);
+  assert.equal(st.currentPlayer, 1);
+  assert.equal(st.turnOver, false);
+  assert.equal(st.turns[0].scored, 60);
+  assert.equal(st.stats[0].dartsThrown, 3);
+  // Games saved before the setting existed still pass on the third dart.
+  st = replayX01(setup501, [d(20), d(20), d(20)]);
+  assert.equal(st.currentPlayer, 1);
+});
+
+test('x01 without auto end: ✓ early counts the rest as misses', () => {
+  const setup: X01Setup = { ...setup501, autoEndTurn: false };
+  const st = replayX01(setup, [d(20), end]);
+  assert.equal(st.currentPlayer, 1);
+  assert.equal(st.turns[0].scored, 20);
+  assert.equal(st.stats[0].dartsThrown, 3);
+  assert.equal(st.scores[0], 481);
+});
+
+test('x01 without auto end: a bust is held until ✓, a checkout is not', () => {
+  const setup: X01Setup = { ...setup501, startScore: 40, autoEndTurn: false };
+  let st = replayX01(setup, [d(20), d(20)]);
+  assert.equal(st.currentPlayer, 0);
+  assert.equal(st.turnOver, true);
+  assert.equal(st.bust, true);
+  assert.equal(st.scores[0], 40);
+  st = replayX01(setup, [d(20), d(20), end]);
+  assert.equal(st.currentPlayer, 1);
+  assert.equal(st.turns[0].bust, true);
+  assert.equal(st.stats[0].dartsThrown, 2);
+  st = replayX01(setup, [d(20, 2)]);
+  assert.equal(st.finished, true);
+});
+
+test('x01 without auto end: a dart entered on a held turn goes to the next thrower', () => {
+  const setup: X01Setup = { ...setup501, autoEndTurn: false };
+  const st = replayX01(setup, [d(20), d(20), d(20), d(5)]);
+  assert.equal(st.currentPlayer, 1);
+  assert.equal(st.scores[0], 441);
+  assert.equal(st.scores[1], 496);
+});
+
+test('x01: endTurn on an empty turn scores 0 like a pass', () => {
+  const st = replayX01(setup501, [end]);
+  assert.equal(st.currentPlayer, 1);
+  assert.equal(st.turns[0].scored, 0);
+  assert.equal(st.stats[0].dartsThrown, 3);
+});
+
+test('cricket without auto end: three darts wait for ✓', () => {
+  const setup = { kind: 'cricket' as const, players, autoEndTurn: false };
+  const c = (v: number, m: 1 | 2 | 3 = 1): CricketEvent => ({ t: 'dart', v, m });
+  let st = replayCricket(setup, [c(20), c(20), c(20)]);
+  assert.equal(st.currentPlayer, 0);
+  assert.equal(st.turnOver, true);
+  st = replayCricket(setup, [c(20), c(20), c(20), end]);
+  assert.equal(st.currentPlayer, 1);
+  assert.equal(st.turns.length, 1);
+  assert.equal(st.stats[0].dartsThrown, 3);
+  // A dart on a held turn belongs to the next thrower.
+  st = replayCricket(setup, [c(20), c(20), c(20), c(19, 3)]);
+  assert.equal(st.currentPlayer, 1);
+  assert.equal(st.marks[1][1], 3);
+});
+
+test('shanghai without auto end: three darts wait for ✓, a Shanghai still wins', () => {
+  const setup = { kind: 'shanghai' as const, numbers: [1, 2], players, autoEndTurn: false };
+  const s = (v: number, m: 1 | 2 | 3 = 1): ShanghaiEvent => ({ t: 'dart', v, m });
+  let st = replayShanghai(setup, [s(1), s(1), s(1)]);
+  assert.equal(st.currentPlayer, 0);
+  assert.equal(st.turnOver, true);
+  st = replayShanghai(setup, [s(1), s(1), s(1), end]);
+  assert.equal(st.currentPlayer, 1);
+  assert.equal(st.scores[0], 3);
+  st = replayShanghai(setup, [s(1), s(1, 2), s(1, 3)]);
+  assert.equal(st.finished, true);
+  assert.equal(st.winner, 0);
+  // Last turn of the game is held too, then ✓ finishes it.
+  st = replayShanghai(setup, [end, end, s(2), s(2), s(2)]);
+  assert.equal(st.finished, false);
+  st = replayShanghai(setup, [end, end, s(2), s(2), s(2), end, end]);
+  assert.equal(st.finished, true);
+});

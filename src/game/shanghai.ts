@@ -26,6 +26,8 @@ export interface ShanghaiState {
   currentPlayer: number;
   turnDarts: Dart[];
   turnScore: number;
+  /** Three darts are in and the turn waits for ✓ (only when the setup's autoEndTurn is off). */
+  turnOver: boolean;
   finished: boolean;
   winner: number | null;
   /** Everyone tied for the top score when the game ended on points (empty otherwise). */
@@ -60,6 +62,7 @@ export function replayShanghai(setup: ShanghaiSetup, events: ShanghaiEvent[]): S
     currentPlayer: 0,
     turnDarts: [],
     turnScore: 0,
+    turnOver: false,
     finished: false,
     winner: null,
     tied: [],
@@ -77,6 +80,7 @@ export function replayShanghai(setup: ShanghaiSetup, events: ShanghaiEvent[]): S
     return st;
   }
   const memberOf = (p: number) => st.sideTurns[p] % st.memberStats[p].length;
+  const autoEnd = setup.autoEndTurn !== false;
 
   const finishOnPoints = () => {
     const top = Math.max(...st.scores);
@@ -102,6 +106,7 @@ export function replayShanghai(setup: ShanghaiSetup, events: ShanghaiEvent[]): S
     st.sideTurns[p]++;
     st.turnDarts = [];
     st.turnScore = 0;
+    st.turnOver = false;
     if (shanghai) {
       st.finished = true;
       st.winner = p;
@@ -121,6 +126,11 @@ export function replayShanghai(setup: ShanghaiSetup, events: ShanghaiEvent[]): S
 
   for (const ev of events) {
     if (st.finished) break;
+    // A dart entered while a full turn waits for ✓ belongs to the next thrower.
+    if (ev.t === 'dart' && st.turnOver) {
+      endTurn(st.currentPlayer, false);
+      if (st.finished) break;
+    }
     const p = st.currentPlayer;
     const target = setup.numbers[st.round];
 
@@ -146,7 +156,12 @@ export function replayShanghai(setup: ShanghaiSetup, events: ShanghaiEvent[]): S
       st.stats[p].hits++;
       member.hits++;
     }
-    if (st.turnDarts.length === 3) endTurn(p, isShanghai(target, st.turnDarts));
+    if (st.turnDarts.length === 3) {
+      const shanghai = isShanghai(target, st.turnDarts);
+      // A Shanghai wins on the spot, whatever the setting.
+      if (autoEnd || shanghai) endTurn(p, shanghai);
+      else st.turnOver = true;
+    }
   }
   return st;
 }

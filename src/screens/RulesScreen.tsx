@@ -36,9 +36,14 @@ const RULES: Record<RulesTopic, Block[]> = {
         'Undo takes back the last entry, even after the game has been won.',
       ],
     },
-    { h: 'Ending a turn early' },
+    { h: 'Ending a turn' },
     {
-      p: 'Tap the side of the scoreboard belonging to whoever throws next, or the ✓ key in Cricket and Shanghai. Darts already entered still count and the rest are misses. Tapping your own side does nothing.',
+      list: [
+        'Tap ✓ when the thrower is done, even after three darts. Darts already entered still count and the rest are misses.',
+        'You can also tap the side of the scoreboard belonging to whoever throws next. Tapping your own side does nothing.',
+        'A ✓ tapped in the couple of seconds after a turn ends, with no darts entered, is ignored, so nobody gets skipped by accident.',
+        'Settings can make the turn pass by itself after the third dart, and can turn off tapping the scoreboard.',
+      ],
     },
     { h: 'Doubles' },
     {
@@ -61,7 +66,7 @@ const RULES: Record<RulesTopic, Block[]> = {
     },
     { h: 'Bust' },
     {
-      p: 'You bust if a dart takes you below 0. With double out you also bust if you are left on 1, or reach 0 without a double. Your turn ends at once and your score goes back to what it was at the start of the turn.',
+      p: 'You bust if a dart takes you below 0. With double out you also bust if you are left on 1, or reach 0 without a double. Your score goes back to what it was at the start of the turn and the rest of your darts do not count. Tap ✓ to pass to the next player (or it passes by itself, if Settings say so).',
     },
     { h: 'Legs' },
     {

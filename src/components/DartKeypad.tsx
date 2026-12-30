@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Multiplier } from '../types';
 import { colors } from '../theme';
+import { useTap } from '../settings';
 
 /**
  * Per-dart entry. Tap a multiplier (Double/Triple) then a number; the multiplier
@@ -18,6 +19,7 @@ export function DartKeypad({
   keyHeight,
   onEndTurn,
   highlight,
+  locked,
 }: {
   numbers: number[];
   onDart: (v: number, m: Multiplier) => void;
@@ -28,6 +30,8 @@ export function DartKeypad({
   onEndTurn?: () => void;
   /** Number to outline (the round's target in Shanghai). 25 outlines Bull. */
   highlight?: number;
+  /** The turn is over and waits for ✓: only ✓ and Undo work. */
+  locked?: boolean;
 }) {
   const [mult, setMult] = useState<Multiplier>(1);
 
@@ -40,18 +44,18 @@ export function DartKeypad({
   // separate row of odd-looking controls.
   const columns = 5;
   const keys: React.ReactNode[] = numbers.map((n) => (
-    <Key key={n} label={String(n)} onPress={() => hit(n)} height={keyHeight} outlined={highlight === n} />
+    <Key key={n} label={String(n)} onPress={() => hit(n)} height={keyHeight} outlined={highlight === n} disabled={locked} />
   ));
   keys.push(
     <Key
       key="bull"
       label="Bull"
       onPress={() => hit(25, mult === 3 ? 2 : mult)}
-      disabled={mult === 3}
+      disabled={mult === 3 || locked}
       height={keyHeight}
       outlined={highlight === 25}
     />,
-    <Key key="miss" label="Miss" onPress={() => hit(0, 1)} height={keyHeight} />,
+    <Key key="miss" label="Miss" onPress={() => hit(0, 1)} height={keyHeight} disabled={locked} />,
     <Key key="undo" label="Undo" onPress={onUndo} disabled={!canUndo} height={keyHeight} />,
   );
   if (onEndTurn) {
@@ -69,6 +73,7 @@ export function DartKeypad({
             label={m === 1 ? 'Single' : m === 2 ? 'Double' : 'Triple'}
             onPress={() => setMult(m)}
             active={mult === m}
+            disabled={locked}
             activeColor={m === 2 ? colors.double : m === 3 ? colors.triple : colors.accent}
             height={keyHeight}
           />
@@ -114,9 +119,10 @@ export function Key({
   textColor?: string;
   outlined?: boolean;
 }) {
+  const tap = useTap();
   return (
     <Pressable
-      onPress={onPress}
+      onPress={tap(onPress)}
       disabled={disabled}
       style={({ pressed }) => [
         styles.key,
